@@ -88,13 +88,13 @@ export default function History() {
           {filteredHistory.map((item) => (
             <div
               key={item.id}
-              onClick={() => navigate(`/dashboard?company=${encodeURIComponent(item.company)}`)}
+              onClick={() => navigate(`/dashboard?id=${item.id}`)}
               className="p-4 bg-zinc-950/40 border border-zinc-800 hover:border-purple-500/50 rounded-xl flex justify-between items-center cursor-pointer transition duration-200"
             >
               <div className="space-y-1">
                 <h3 className="font-bold text-white text-lg">{item.company}</h3>
                 <p className="text-xs text-gray-500">
-                  Analyzed on {new Date(item.createdAt).toLocaleDateString()} at {new Date(item.createdAt).toLocaleTimeString()}
+                  Analyzed on {new Date(item.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} at {new Date(item.createdAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })}
                 </p>
               </div>
 

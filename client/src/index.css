@@ -16,3 +16,54 @@
   backdrop-filter: blur(12px);
   border: 1px solid rgba(39, 39, 42, 0.8);
 }
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Hide buttons and interactive UI elements when printing */
+  [data-html2canvas-ignore],
+  button,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Reset spacing and widths */
+  #report-content {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Force light backgrounds for readability on paper */
+  div, section, article {
+    background: white !important;
+    color: black !important;
+    border-color: #e4e4e7 !important; /* zinc-200 */
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  h1, h2, h3, h4, h5, h6, p, span, li, a {
+    color: black !important;
+  }
+
+  /* Avoid splitting section cards across pages */
+  section, .glass-card, .metric-card, .swot-card {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Adjust grid layouts to print nicely */
+  .grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+}
+

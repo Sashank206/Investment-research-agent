@@ -1,27 +1,29 @@
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 /**
- * Runs the LangChain + Gemini Investment Agent with Google Search Grounding.
+ * Runs the Gemini Investment Agent with Google Search Grounding natively.
  * 
  * @param {string} companyName 
  * @returns {Promise<object>} Structured investment research output
  */
 export const runInvestmentAgent = async (companyName) => {
   const startTime = Date.now();
-  console.log(`\n[InvestmentAgent] ▶ Starting real-time analysis for: "${companyName}"`);
+  console.log(`\n[InvestmentAgent] [${new Date().toISOString()}] Starting real-time analysis for: "${companyName}"`);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not set in the environment variables.");
   }
 
-  const model = new ChatGoogleGenerativeAI({
+  const genAI = new GoogleGenerativeAI(apiKey);
+  
+ 
+  const model = genAI.getGenerativeModel({
     model: "gemini-2.5-flash",
-    temperature: 0.1,
-    apiKey,
+    tools: [{ googleSearch: {} }],
   });
 
   const prompt = `You are a Senior Investment Analyst at a top-tier asset management firm.
@@ -32,9 +34,9 @@ INSTRUCTIONS:
 1. Use Google Search to find the LATEST information about this specific company.
 2. Gather: current stock price, recent financials, latest news (within the last 7 days), CEO information, and business model.
 3. Do NOT use generic or placeholder information. Every fact must be specific to "${companyName}".
-4. Return ONLY a raw JSON object. No markdown, no backticks, no extra text.
+4. Return ONLY a valid JSON object matching the requested schema.
 
-REQUIRED JSON STRUCTURE (fill every field with real data):
+REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, and ensure all arrays are populated):
 {
   "company": "${companyName}",
   "summary": "2-3 sentence business summary specific to ${companyName}",
@@ -91,60 +93,82 @@ REQUIRED JSON STRUCTURE (fill every field with real data):
   }
 }`;
 
-  const MAX_RETRIES = 2;
+  const MAX_RETRIES = 3;
   let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      console.log(`[InvestmentAgent] Calling Gemini API (attempt ${attempt}/${MAX_RETRIES})...`);
+      console.log(`[InvestmentAgent] [${new Date().toISOString()}] Calling Gemini API (attempt ${attempt}/${MAX_RETRIES})...`);
 
-      const response = await model.invoke(prompt, {
-        tools: [{ googleSearch: {} }],
+      const result = await model.generateContent({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+        }
       });
 
-      // Extract content string from LangChain AIMessage
-      let raw = response.content;
-      if (typeof raw !== "string") {
-        raw = JSON.stringify(raw);
+      console.log(`[InvestmentAgent] Gemini Response status: SUCCESS`);
+      
+      let rawText = result.response.text();
+      if (!rawText) {
+        throw new Error("Gemini returned an empty response.");
       }
 
-      raw = raw.trim();
+      rawText = rawText.trim();
 
-      // Strip any markdown code fences if present
-      if (raw.startsWith("```")) {
-        raw = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+      if (rawText.startsWith("```")) {
+        rawText = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
       }
 
-      // Validate it starts with { — if not, try extracting JSON block
-      if (!raw.startsWith("{")) {
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!rawText.startsWith("{")) {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          raw = jsonMatch[0];
+          rawText = jsonMatch[0];
         } else {
           throw new Error("Gemini response does not contain valid JSON.");
         }
       }
+      
+      const parsedData = JSON.parse(rawText);
 
-      const parsed = JSON.parse(raw);
+      const groundingChunks = result.response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      const sources = [];
+      const seenUrls = new Set();
+      
+      for (const chunk of groundingChunks) {
+        if (chunk.web?.uri) {
+          const url = chunk.web.uri;
+          const title = chunk.web.title || new URL(url).hostname || "Reference Source";
+          if (!seenUrls.has(url)) {
+            seenUrls.add(url);
+            sources.push({ title, url });
+          }
+        }
+      }
+
+      parsedData.sources = sources;
 
       const elapsed = Date.now() - startTime;
-      console.log(`[InvestmentAgent] ✅ Analysis complete for "${companyName}" in ${elapsed}ms`);
+      console.log(`[InvestmentAgent] ✅ Analysis complete for "${companyName}" in ${elapsed}ms. Found ${sources.length} sources.`);
 
-      return parsed;
+      return parsedData;
+
     } catch (err) {
       lastError = err;
+      const status = err.status || err.statusCode || 500;
       const msg = err.message || "";
-      console.error(`[InvestmentAgent] ❌ Attempt ${attempt} failed: ${msg}`);
+      console.error(`[InvestmentAgent]  Attempt ${attempt} failed with status ${status}: ${msg}`);
 
-      // Don't retry on API key issues or rate limits — they won't self-heal
-      if (msg.includes("403") || msg.includes("401") || msg.includes("Invalid API")) {
+    
+      if (status === 403 || msg.includes("403") || msg.includes("API key not valid") || msg.includes("401")) {
         throw new Error(`Gemini API key error: ${msg}`);
       }
 
-      if (msg.includes("429")) {
+      if (status === 429 || msg.includes("429") || msg.includes("Resource has been exhausted")) {
         throw new Error("Gemini API rate limit exceeded. Please try again in a few minutes.");
       }
 
+      // Retry if possible for other transient issues (timeouts, network, malformed JSON)
       if (attempt < MAX_RETRIES) {
         const delay = 2000 * attempt;
         console.log(`[InvestmentAgent] Retrying in ${delay}ms...`);
