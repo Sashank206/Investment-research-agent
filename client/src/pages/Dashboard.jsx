@@ -12,7 +12,7 @@ import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
 // Use Vite proxy in dev (/api → localhost:5000), or VITE_API_URL in production
-const API_BASE = import.meta.env.VITE_API_URL || "";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export default function Dashboard() {
   const [searchParams] = useSearchParams();
