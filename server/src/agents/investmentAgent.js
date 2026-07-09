@@ -13,18 +13,28 @@ export const runInvestmentAgent = async (companyName) => {
   const startTime = Date.now();
   console.log(`\n[InvestmentAgent] [${new Date().toISOString()}] Starting real-time analysis for: "${companyName}"`);
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not set in the environment variables.");
+  // Collect all unique available Gemini API keys
+  const apiKeys = [];
+  if (process.env.GEMINI_API_KEY) apiKeys.push(process.env.GEMINI_API_KEY.trim());
+  
+  let keyIndex = 2;
+  while (process.env[`GEMINI_API_KEY_${keyIndex}`]) {
+    const val = process.env[`GEMINI_API_KEY_${keyIndex}`].trim();
+    if (val) apiKeys.push(val);
+    keyIndex++;
+  }
+  
+  if (process.env.GEMINI_API_KEYS) {
+    const splitKeys = process.env.GEMINI_API_KEYS.split(',').map(k => k.trim()).filter(Boolean);
+    apiKeys.push(...splitKeys);
   }
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  
- 
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-flash",
-    tools: [{ googleSearch: {} }],
-  });
+  const uniqueApiKeys = [...new Set(apiKeys)].filter(Boolean);
+  if (uniqueApiKeys.length === 0) {
+    throw new Error("No Gemini API keys found. Please set GEMINI_API_KEY in the environment variables.");
+  }
+
+  console.log(`[InvestmentAgent] Loaded ${uniqueApiKeys.length} Gemini API keys for fallback support.`);
 
   const prompt = `You are a Senior Investment Analyst at a top-tier asset management firm.
 
@@ -35,6 +45,7 @@ INSTRUCTIONS:
 2. Gather: current stock price, recent financials, latest news (within the last 7 days), CEO information, and business model.
 3. Do NOT use generic or placeholder information. Every fact must be specific to "${companyName}".
 4. Return ONLY a valid JSON object matching the requested schema.
+5. The 'recommendation' field MUST be strictly either 'INVEST' or 'PASS'. If you believe 'HOLD' is the most appropriate action, you MUST output 'PASS' as the recommendation, and in the 'reason' field, explain that it is currently a hold/waiting for better entry or conditions. Do NOT output 'HOLD' under any circumstances.
 
 REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, and ensure all arrays are populated):
 {
@@ -47,14 +58,14 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
     "headquarters": "City, Country"
   },
   "financials": {
-    "revenue": "Latest annual revenue with currency",
-    "marketCap": "Current market capitalization",
-    "peRatio": "Current P/E ratio",
-    "roe": "Return on equity percentage",
-    "profitMargin": "Net profit margin percentage",
-    "debt": "Total debt with currency",
-    "cashFlow": "Operating cash flow with currency",
-    "revenueGrowth": "Year-over-year revenue growth percentage"
+    "revenue": "Latest annual revenue (keep under 40 characters, e.g. '$385.7B')",
+    "marketCap": "Current market cap (keep under 40 characters, e.g. '$3.2T')",
+    "peRatio": "Current P/E ratio (keep under 40 characters, e.g. '34.5')",
+    "roe": "Return on equity % (keep under 40 characters, e.g. '45.2%')",
+    "profitMargin": "Net profit margin % (keep under 40 characters, e.g. '28.1%')",
+    "debt": "Total debt (keep under 40 characters, e.g. '$85B')",
+    "cashFlow": "Operating cash flow (keep under 40 characters, e.g. '$110B')",
+    "revenueGrowth": "YoY revenue growth % (keep under 40 characters, e.g. '12.5%')"
   },
   "aiAnalysis": {
     "businessAnalysis": "Analysis of ${companyName}'s specific business model",
@@ -90,15 +101,79 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
     "pros": ["Pro 1 specific to ${companyName}", "Pro 2", "Pro 3"],
     "cons": ["Con 1 specific to ${companyName}", "Con 2"],
     "keyDrivers": ["Key driver 1 for ${companyName}", "Key driver 2", "Key driver 3"]
+  },
+  "aiFutureOutlook": {
+    "shortTermOutlook": "Expected company performance, revenue expectations, market conditions, growth possibilities, and near-term risks in the next 6-12 months.",
+    "mediumTermOutlook": "Expansion opportunities, product roadmap, AI adoption, technology development, profitability outlook, and competitive position in the next 1-3 years.",
+    "longTermOutlook": "Future business potential, industry leadership, innovation, sustainability, long-term risks, and expected future position in the next 3-10 years.",
+    "growthOpportunities": [
+      "Specific growth opportunity 1",
+      "Specific growth opportunity 2",
+      "Specific growth opportunity 3",
+      "Specific growth opportunity 4",
+      "Specific growth opportunity 5"
+    ],
+    "futureChallenges": [
+      "Specific future challenge 1",
+      "Specific future challenge 2",
+      "Specific future challenge 3",
+      "Specific future challenge 4",
+      "Specific future challenge 5"
+    ],
+    "futureGrowthScore": 91,
+    "futureGrowthRating": "★★★★☆ (Use star characters representing a rating out of 5: e.g. ★★★★★, ★★★★☆, ★★★☆☆, ★★☆☆☆, ★☆☆☆☆)",
+    "futureGrowthRatingExplanation": "Detailed explanation of why this rating was given",
+    "futureRecommendation": "One of: Excellent Future Potential, Strong Future Potential, Moderate Future Potential, Weak Future Potential, Very Weak Future Potential",
+    "futureRecommendationReasoning": "Detailed explanation of the reasoning behind this future potential classification",
+    "futureBusinessOutlookTable": {
+      "revenueOutlook": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "profitabilityOutlook": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "innovationOutlook": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "marketExpansion": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "competitivePosition": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "industryOutlook": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining",
+      "riskOutlook": "One of: Positive, Neutral, Negative, Increasing, Stable, Declining"
+    },
+    "valuationProjections": {
+      "currentPriceEstimate": "Estimated or fetched current stock price with currency",
+      "year1Target": "Estimated stock price or growth multiplier in 1 year, e.g. $150 (+15%)",
+      "year1Reasoning": "Reasoning for 1-year target based on short-term outlook",
+      "year3Target": "Estimated stock price or growth multiplier in 3 years, e.g. $200 (+50%)",
+      "year3Reasoning": "Reasoning for 3-year target based on medium-term outlook",
+      "year5Target": "Estimated stock price or growth multiplier in 5 years, e.g. $300 (+130%)",
+      "year5Reasoning": "Reasoning for 5-year target based on long-term outlook",
+      "scenarios": {
+        "optimistic": "Projected valuation range or target price under optimistic assumptions (high growth, low inflation, successful products)",
+        "base": "Projected valuation range or target price under base assumptions (normal growth, stable market conditions)",
+        "pessimistic": "Projected valuation range or target price under pessimistic assumptions (high inflation, heavy competition, supply issues)"
+      }
+    }
+  },
+  "aiInsights": {
+    "mostImportantStrength": "The single most important strength of the company.",
+    "primaryOpportunity": "The primary growth opportunity.",
+    "biggestRisk": "The single biggest risk factor.",
+    "hiddenThreat": "A subtle or hidden threat that is not immediately obvious.",
+    "competitiveAdvantage": "The company's primary competitive advantage (moat).",
+    "keyTakeaway": "The ultimate key takeaway for an investor."
   }
 }`;
 
-  const MAX_RETRIES = 3;
+  const MAX_RETRIES = Math.max(3, uniqueApiKeys.length * 2);
   let lastError;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    const keyIdx = (attempt - 1) % uniqueApiKeys.length;
+    const currentApiKey = uniqueApiKeys[keyIdx];
+
     try {
-      console.log(`[InvestmentAgent] [${new Date().toISOString()}] Calling Gemini API (attempt ${attempt}/${MAX_RETRIES})...`);
+      console.log(`[InvestmentAgent] [${new Date().toISOString()}] Calling Gemini API (attempt ${attempt}/${MAX_RETRIES}) using key index ${keyIdx}...`);
+
+      const genAI = new GoogleGenerativeAI(currentApiKey);
+      const model = genAI.getGenerativeModel({
+        model: "gemini-2.5-flash",
+        tools: [{ googleSearch: {} }],
+      });
 
       const result = await model.generateContent({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -157,22 +232,19 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
       lastError = err;
       const status = err.status || err.statusCode || 500;
       const msg = err.message || "";
-      console.error(`[InvestmentAgent]  Attempt ${attempt} failed with status ${status}: ${msg}`);
+      console.error(`[InvestmentAgent] Attempt ${attempt} failed with status ${status}: ${msg}`);
 
-    
-      if (status === 403 || msg.includes("403") || msg.includes("API key not valid") || msg.includes("401")) {
-        throw new Error(`Gemini API key error: ${msg}`);
-      }
-
-      if (status === 429 || msg.includes("429") || msg.includes("Resource has been exhausted")) {
-        throw new Error("Gemini API rate limit exceeded. Please try again in a few minutes.");
-      }
-
-      // Retry if possible for other transient issues (timeouts, network, malformed JSON)
       if (attempt < MAX_RETRIES) {
-        const delay = 2000 * attempt;
-        console.log(`[InvestmentAgent] Retrying in ${delay}ms...`);
-        await new Promise(resolve => setTimeout(resolve, delay));
+        const nextKeyIdx = attempt % uniqueApiKeys.length;
+        if (nextKeyIdx === keyIdx) {
+          // Delay if we are reusing the same key
+          const delay = 2000 * Math.ceil(attempt / uniqueApiKeys.length);
+          console.log(`[InvestmentAgent] Same API key (index ${keyIdx}) will be reused. Retrying in ${delay}ms...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        } else {
+          // Immediately try the next key if rotating
+          console.log(`[InvestmentAgent] Rotating to the next API key (index ${nextKeyIdx}). Retrying immediately...`);
+        }
       }
     }
   }

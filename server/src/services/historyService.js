@@ -145,6 +145,8 @@ export const fetchReportById = async (id) => {
       aiAnalysis: explanationData.aiAnalysis || {},
       aiExplanation: explanationData.aiExplanation || {},
       sources: explanationData.sources || [],
+      aiFutureOutlook: explanationData.aiFutureOutlook || null,
+      aiInsights: explanationData.aiInsights || null,
       createdAt: r.createdAt
     };
   } catch (error) {
@@ -230,7 +232,9 @@ export const addReportToDb = async (reportData) => {
     const aiExplanationData = {
       aiAnalysis: reportData.aiAnalysis || {},
       aiExplanation: reportData.aiExplanation || {},
-      sources: reportData.sources || []
+      sources: reportData.sources || [],
+      aiFutureOutlook: reportData.aiFutureOutlook || null,
+      aiInsights: reportData.aiInsights || null
     };
 
     const [insertReportResult] = await connection.query(
@@ -247,21 +251,22 @@ export const addReportToDb = async (reportData) => {
     );
     const reportId = insertReportResult.insertId;
 
-    // 3. Insert financial metrics
+    // 3. Insert financial metrics (Truncate to 50 chars to prevent SQL VARCHAR(50) column overflow)
     const fin = reportData.financials || {};
+    const t = (val) => val && typeof val === "string" ? val.slice(0, 50) : val;
     await connection.query(
       "INSERT INTO financial_metrics (company_id, report_id, revenue, market_cap, pe_ratio, roe, profit_margin, debt, cash_flow, revenue_growth) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         companyId,
         reportId,
-        fin.revenue || null,
-        fin.marketCap || null,
-        fin.peRatio || null,
-        fin.roe || null,
-        fin.profitMargin || null,
-        fin.debt || null,
-        fin.cashFlow || null,
-        fin.revenueGrowth || null
+        t(fin.revenue) || null,
+        t(fin.marketCap) || null,
+        t(fin.peRatio) || null,
+        t(fin.roe) || null,
+        t(fin.profitMargin) || null,
+        t(fin.debt) || null,
+        t(fin.cashFlow) || null,
+        t(fin.revenueGrowth) || null
       ]
     );
 

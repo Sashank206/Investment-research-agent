@@ -8,9 +8,9 @@ export default function MetricCard({ name, value }) {
   };
 
   return (
-    <div className="bg-zinc-950/40 border border-zinc-800 p-4 rounded-xl flex flex-col justify-between h-24 text-left">
+    <div className="bg-zinc-950/40 border border-zinc-800 p-4 rounded-xl flex flex-col justify-between min-h-[96px] text-left">
       <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider">{formatLabel(name)}</span>
-      <span className="text-xl font-bold text-white tracking-tight mt-1">{value || "N/A"}</span>
+      <span className="text-xl font-bold text-white tracking-tight mt-1 leading-snug">{value || "N/A"}</span>
     </div>
   );
 }

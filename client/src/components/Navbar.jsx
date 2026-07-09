@@ -13,7 +13,7 @@ export default function Navbar() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
           </div>
-          <span className="font-extrabold text-white text-lg tracking-tight">Altuni <span className="text-purple-400 font-normal">Invest</span></span>
+          <span className="font-extrabold text-white text-lg tracking-tight">InvestIQ <span className="text-purple-400 font-normal">AI</span></span>
         </Link>
 
         <div className="flex items-center gap-6">
