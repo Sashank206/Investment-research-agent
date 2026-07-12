@@ -197,7 +197,7 @@ const PdfFooter = ({ pageNumber, totalPages = 6, timestamp }) => {
     : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
   return (
     <div className="flex justify-between items-center border-t border-[#D1D5DB] pt-2 text-[10px] text-[#4B5563] font-bold uppercase tracking-wider mt-auto">
-      <span>FinSight AI · Equity Research Agent</span>
+      <span>InvestIQ AI · Equity Research Agent</span>
       <span>Generated: {formattedTime}</span>
       <span>Page {pageNumber} of {totalPages}</span>
     </div>

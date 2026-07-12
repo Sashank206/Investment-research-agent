@@ -9,7 +9,7 @@
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License" /></a>
 </p>
 
-InvestIQ AI (formerly FinSight AI) is a production-grade, autonomous investment research agent built to gather, analyze, and synthesize public financial data and news sentiment in real time. Designed for equity analysts, fund managers, and retail investors, the system aggregates web-grounded datasets, evaluates corporate risks, constructs SWOT summaries, and computes a definitive decision score and verdict (`INVEST`, `HOLD`, or `PASS`). By replacing hours of manual SEC filings and news sweeps with a centralized pipeline, InvestIQ AI delivers institutional-grade reports with granular confidence scoring and automated PDF compilation.
+InvestIQ AI is a production-grade, autonomous investment research agent built to gather, analyze, and synthesize public financial data and news sentiment in real time. Designed for equity analysts, fund managers, and retail investors, the system aggregates web-grounded datasets, evaluates corporate risks, constructs SWOT summaries, and computes a definitive decision score and verdict (`INVEST`, `HOLD`, or `PASS`). By replacing hours of manual SEC filings and news sweeps with a centralized pipeline, InvestIQ AI delivers institutional-grade reports with granular confidence scoring and automated PDF compilation.
 
 ---
 
