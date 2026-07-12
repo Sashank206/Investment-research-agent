@@ -77,9 +77,9 @@ From the user's perspective, FinSight AI operates as a unified research interfac
 
 ## Features
 
-- **Real-Time Web Grounding**: Leverages Google Search Grounding to fetch the latest market and corporate data.
+- **Real-Time Web Grounding**: Integrates Tavily Search API for high-precision real-time information retrieval, with Gemini Google Search Grounding as a fallback.
 - **Quantitative Financial Summaries**: Synthesizes revenue, market capitalization, P/E ratio, ROE, debt, and cash flows.
-- **Strict Decisional Output**: Provides clear binary verdicts (`INVEST` or `PASS`) to avoid ambiguous "hold" recommendations.
+- **Dynamic Decisional System**: Recommends `INVEST` (Green), `HOLD` (Amber), or `PASS` (Red) dynamically based on the calculated Investment Score.
 - **Granular Scoring Matrices**: Formulates an overall **Investment Score** (attractiveness) and a **Confidence Score** (data density).
 - **Multi-Dimensional Risk Assessments**: Evaluates vulnerabilities across Market, Financial, Competitive, Regulatory, and Economic vectors.
 - **Dynamic SWOT Compilations**: Organizes internal and external factors into clean Strengths, Weaknesses, Opportunities, and Threats lists.
@@ -124,14 +124,16 @@ graph TD
     ExpressAPI <--> |3. Read/Write Transactions| MySQL[(MySQL Database Cache)]
     
     subgraph AI Pipeline [LangChain Agent Engine]
-        ExpressAPI <--> |4. Invoke Agent| AgentEngine[Agent Orchestrator]
-        AgentEngine --> |5. Real-Time Search Query| SearchGrounding[Google Search Grounding]
-        SearchGrounding --> |6. Grounded Text Context| AgentEngine
-        AgentEngine --> |7. Rotate Keys / Run Inference| Gemini[Gemini 3.5 Flash Model]
-        Gemini --> |8. Raw Output Text| JSONParser[JSON Schema Validator]
+        ExpressAPI <--> |4. Run Analysis| CompanyService[Company Orchestration Service]
+        CompanyService --> |5. Query Real-Time Search| Tavily[Tavily Search API]
+        Tavily --> |6. De-duplicated Context| CompanyService
+        CompanyService <--> |7. Invoke Agent| AgentEngine[Agent Orchestrator]
+        AgentEngine --> |8. Fallback Search Grounding if Tavily fails| SearchGrounding[Google Search Grounding]
+        AgentEngine --> |9. Rotate Keys / Run Inference| Gemini[Gemini 3.5 Flash Model]
+        Gemini --> |10. Raw Output Text| JSONParser[JSON Schema Validator]
     end
     
-    JSONParser --> |9. Validated Analysis Object| ExpressAPI
+    JSONParser --> |11. Validated Analysis Object| ExpressAPI
 ```
 
 ---
@@ -238,16 +240,17 @@ Investment-Research-Agent/
      ```
    - Create a `.env` file inside the `server/` directory:
      ```env
-     PORT=5000
-     MYSQLHOST=localhost
-     MYSQLUSER=root
-     MYSQLPASSWORD=your_mysql_password
-     MYSQLDATABASE=railway
-     MYSQLPORT=3306
-     GEMINI_API_KEY=your_primary_gemini_key
-     GEMINI_API_KEY_2=your_fallback_key_2
-     GEMINI_API_KEY_3=your_fallback_key_3
-     CACHE_DURATION_HOURS=24
+      PORT=5000
+      MYSQLHOST=localhost
+      MYSQLUSER=root
+      MYSQLPASSWORD=your_mysql_password
+      MYSQLDATABASE=railway
+      MYSQLPORT=3306
+      TAVILY_API_KEY=your_tavily_api_key
+      GEMINI_API_KEY=your_primary_gemini_key
+      GEMINI_API_KEY_2=your_fallback_key_2
+      GEMINI_API_KEY_3=your_fallback_key_3
+      CACHE_DURATION_HOURS=24
      ```
    - Start the Express server:
      ```bash
@@ -284,6 +287,7 @@ Investment-Research-Agent/
 | `MYSQLUSER` | Database connection username | `root` | Yes |
 | `MYSQLPASSWORD` | Database connection password | - | Yes |
 | `MYSQL_PUBLIC_URL` | Override URL (e.g. Railway connection string) | - | No |
+| `TAVILY_API_KEY` | API key for Tavily Search API queries | - | Yes |
 | `GEMINI_API_KEY` | Primary API key for Gemini inference | - | Yes |
 | `GEMINI_API_KEY_2` | First fallback API key for fallback rotation | - | No |
 | `GEMINI_API_KEY_3` | Second fallback API key for fallback rotation | - | No |
