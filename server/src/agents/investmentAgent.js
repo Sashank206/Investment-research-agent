@@ -4,14 +4,17 @@ import dotenv from "dotenv";
 dotenv.config();
 
 /**
- * Runs the Gemini Investment Agent with Google Search Grounding natively.
+ * Runs the Gemini Investment Agent. If Tavily context is provided, it operates
+ * as a pure reasoning engine. Otherwise, it falls back to native Google Search Grounding.
  * 
  * @param {string} companyName 
- * @returns {Promise<object>} Structured investment research output
+ * @param {string|null} tavilyContext 
+ * @param {Array|null} tavilySources 
+ * @returns {Promise<object>} Structured investment research output with metadata
  */
-export const runInvestmentAgent = async (companyName) => {
-  const startTime = Date.now();
-  console.log(`\n[InvestmentAgent] [${new Date().toISOString()}] Starting real-time analysis for: "${companyName}"`);
+export const runInvestmentAgent = async (companyName, tavilyContext = null, tavilySources = null) => {
+  const agentStartTime = Date.now();
+  console.log(`\n[InvestmentAgent] [${new Date().toISOString()}] Starting real-time analysis for: "${companyName}" (Tavily Context: ${tavilyContext ? "YES" : "NO"})`);
 
   // Collect all unique available Gemini API keys
   const apiKeys = [];
@@ -36,16 +39,21 @@ export const runInvestmentAgent = async (companyName) => {
 
   console.log(`[InvestmentAgent] Loaded ${uniqueApiKeys.length} Gemini API keys for fallback support.`);
 
-  const prompt = `You are a Senior Investment Analyst at a top-tier asset management firm.
+  // Build the prompt dynamically
+  let prompt = `You are a Senior Investment Analyst at a top-tier asset management firm.
 
 Your task: Perform a REAL-TIME, comprehensive investment research analysis for the company: "${companyName}".
 
 INSTRUCTIONS:
-1. Use Google Search to find the LATEST information about this specific company.
+${tavilyContext ? `1. Use the provided Tavily Search results as your source of truth for the company. Do NOT perform any external web search.` : `1. Use Google Search to find the LATEST information about this specific company.`}
 2. Gather: current stock price, recent financials, latest news (within the last 7 days), CEO information, and business model.
 3. Do NOT use generic or placeholder information. Every fact must be specific to "${companyName}".
 4. Return ONLY a valid JSON object matching the requested schema.
-5. The 'recommendation' field MUST be strictly either 'INVEST' or 'PASS'. If you believe 'HOLD' is the most appropriate action, you MUST output 'PASS' as the recommendation, and in the 'reason' field, explain that it is currently a hold/waiting for better entry or conditions. Do NOT output 'HOLD' under any circumstances.
+5. The 'recommendation' field MUST strictly match the 'investmentScore' as follows:
+   - 'INVEST' (representing a strong investment case - Green) if the 'investmentScore' is 80 or above.
+   - 'HOLD' (representing a hold/neutral case - Amber) if the 'investmentScore' is between 65 and 79.
+   - 'PASS' (representing passing on the investment/avoid case - Red) if the 'investmentScore' is below 65.
+   Ensure that the generated 'recommendation' matches these score ranges exactly. Do NOT use any other values for the recommendation.
 
 REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, and ensure all arrays are populated):
 {
@@ -92,7 +100,7 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
     {"title": "Recent news headline 2 about ${companyName}", "summary": "Brief summary", "sentiment": "neutral"},
     {"title": "Recent news headline 3 about ${companyName}", "summary": "Brief summary", "sentiment": "negative"}
   ],
-  "recommendation": "INVEST or PASS",
+  "recommendation": "INVEST, HOLD, or PASS",
   "confidence": 85,
   "investmentScore": 75,
   "reason": "Detailed reasoning paragraph specific to ${companyName} explaining the recommendation",
@@ -159,6 +167,15 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
   }
 }`;
 
+  if (tavilyContext) {
+    prompt += `\n\n=========================================
+TAVILY SEARCH RESULTS (RESEARCH CONTEXT)
+=========================================
+Use the following real-time research results as your source of truth for the company. Prioritize this information to construct the JSON report:
+
+${tavilyContext}`;
+  }
+
   const MAX_RETRIES = Math.max(3, uniqueApiKeys.length * 2);
   let lastError;
 
@@ -170,10 +187,17 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
       console.log(`[InvestmentAgent] [${new Date().toISOString()}] Calling Gemini API (attempt ${attempt}/${MAX_RETRIES}) using key index ${keyIdx}...`);
 
       const genAI = new GoogleGenerativeAI(currentApiKey);
-      const model = genAI.getGenerativeModel({
+      const modelOptions = {
         model: "gemini-3.5-flash",
-        tools: [{ googleSearch: {} }],
-      });
+      };
+
+      // Enable Google Search Grounding ONLY if Tavily context was not provided
+      if (!tavilyContext) {
+        modelOptions.tools = [{ googleSearch: {} }];
+      }
+
+      const model = genAI.getGenerativeModel(modelOptions);
+      const geminiStartTime = Date.now();
 
       const result = await model.generateContent({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -182,7 +206,8 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
         }
       });
 
-      console.log(`[InvestmentAgent] Gemini Response status: SUCCESS`);
+      const geminiElapsed = Date.now() - geminiStartTime;
+      console.log(`[InvestmentAgent] Gemini Response status: SUCCESS (Time: ${geminiElapsed}ms)`);
       
       let rawText = result.response.text();
       if (!rawText) {
@@ -206,33 +231,108 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
       
       const parsedData = JSON.parse(rawText);
 
-      const groundingChunks = result.response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-      const sources = [];
-      const seenUrls = new Set();
-      
-      for (const chunk of groundingChunks) {
-        if (chunk.web?.uri) {
-          const url = chunk.web.uri;
-          const title = chunk.web.title || new URL(url).hostname || "Reference Source";
-          if (!seenUrls.has(url)) {
-            seenUrls.add(url);
-            sources.push({ title, url });
+      // Populate sources: either from Tavily or from Gemini grounding metadata
+      if (tavilyContext && tavilySources) {
+        parsedData.sources = tavilySources;
+      } else {
+        const groundingChunks = result.response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        const sources = [];
+        const seenUrls = new Set();
+        
+        for (const chunk of groundingChunks) {
+          if (chunk.web?.uri) {
+            const url = chunk.web.uri;
+            const title = chunk.web.title || new URL(url).hostname || "Reference Source";
+            if (!seenUrls.has(url)) {
+              seenUrls.add(url);
+              sources.push({ title, url });
+            }
           }
         }
+        parsedData.sources = sources;
       }
 
-      parsedData.sources = sources;
+      const agentTotalElapsed = Date.now() - agentStartTime;
+      const providerUsed = tavilyContext ? "Tavily + Gemini" : "Gemini Search Grounding";
+      console.log(`[InvestmentAgent] ✅ Analysis complete for "${companyName}" in ${agentTotalElapsed}ms. Found ${parsedData.sources.length} sources.`);
 
-      const elapsed = Date.now() - startTime;
-      console.log(`[InvestmentAgent] ✅ Analysis complete for "${companyName}" in ${elapsed}ms. Found ${sources.length} sources.`);
-
-      return parsedData;
+      return {
+        reportData: parsedData,
+        providerUsed,
+        geminiTime: geminiElapsed
+      };
 
     } catch (err) {
       lastError = err;
       const status = err.status || err.statusCode || 500;
       const msg = err.message || "";
       console.error(`[InvestmentAgent] Attempt ${attempt} failed with status ${status}: ${msg}`);
+
+      // Check if it is a 429 Rate Limit / Quota Exceeded error
+      if (status === 429) {
+        console.log(`[InvestmentAgent] 429 Rate Limit hit. Skipping key rotation and checking fallback.`);
+        const groqKey = process.env.GROQ_API_KEY ? process.env.GROQ_API_KEY.trim() : "";
+        if (groqKey && (groqKey.startsWith("gsk_") || (groqKey.length > 30 && !groqKey.startsWith("AQ.")))) {
+          const groqStartTime = Date.now();
+          console.log(`[InvestmentAgent] Valid Groq API Key detected. Attempting Groq fallback (llama-3.3-70b-versatile)...`);
+          try {
+            const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${groqKey}`
+              },
+              body: JSON.stringify({
+                model: "llama-3.3-70b-versatile",
+                messages: [
+                  {
+                    role: "system",
+                    content: "You are a Senior Investment Analyst. Output ONLY valid JSON matching the requested schema."
+                  },
+                  {
+                    role: "user",
+                    content: prompt
+                  }
+                ],
+                temperature: 0.1,
+                response_format: { type: "json_object" }
+              })
+            });
+
+            if (!response.ok) {
+              throw new Error(`Groq API returned status ${response.status}`);
+            }
+
+            const resJson = await response.json();
+            const rawContent = resJson.choices?.[0]?.message?.content?.trim();
+            if (!rawContent) {
+              throw new Error("Groq returned an empty response.");
+            }
+
+            const parsedData = JSON.parse(rawContent);
+            parsedData.sources = tavilySources || [{ title: "Groq Fallback Grounding", url: "https://groq.com" }];
+            const groqElapsed = Date.now() - groqStartTime;
+            const providerUsed = tavilyContext ? "Tavily + Groq" : "Groq Fallback Grounding";
+            console.log(`[InvestmentAgent] ✅ Fallback analysis complete using Groq.`);
+            
+            return {
+              reportData: parsedData,
+              providerUsed,
+              geminiTime: groqElapsed
+            };
+          } catch (groqErr) {
+            console.error(`[InvestmentAgent] Groq fallback failed: ${groqErr.message}`);
+          }
+        }
+        throw err;
+      }
+
+      // Check if it is a temporary error (like 503, 504, 408, or timeout/network)
+      const isTemporary = status === 503 || status === 504 || status === 408 || msg.toLowerCase().includes("timeout") || msg.toLowerCase().includes("network");
+      if (!isTemporary) {
+        console.log(`[InvestmentAgent] Non-temporary error ${status} encountered. Aborting retries.`);
+        throw err;
+      }
 
       if (attempt < MAX_RETRIES) {
         const nextKeyIdx = attempt % uniqueApiKeys.length;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import LoadingScreen from "../components/LoadingScreen";
@@ -209,6 +209,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const companyQuery = searchParams.get("company");
   const idQuery = searchParams.get("id");
+  const lastQueryRef = useRef("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -220,6 +221,12 @@ export default function Dashboard() {
       navigate("/");
       return;
     }
+
+    const currentKey = idQuery ? `id:${idQuery}` : `company:${companyQuery}`;
+    if (lastQueryRef.current === currentKey) {
+      return;
+    }
+    lastQueryRef.current = currentKey;
 
     const loadData = async () => {
       setLoading(true);

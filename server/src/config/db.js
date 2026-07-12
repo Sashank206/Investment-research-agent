@@ -17,7 +17,9 @@ let pool;
 try {
   if (publicUrl) {
     console.log("[DB Config] Initializing connection pool via MYSQL_PUBLIC_URL...");
-    pool = mysql.createPool(publicUrl);
+    const urlObj = new URL(publicUrl);
+    urlObj.searchParams.set("timezone", "Z");
+    pool = mysql.createPool(urlObj.toString());
   } else if (host) {
     console.log("[DB Config] Initializing connection pool via HOST properties...");
     pool = mysql.createPool({
@@ -28,7 +30,8 @@ try {
       port,
       waitForConnections: true,
       connectionLimit: 10,
-      queueLimit: 0
+      queueLimit: 0,
+      timezone: "Z"
     });
   }
 

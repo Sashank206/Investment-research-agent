@@ -9,21 +9,21 @@ import pool from "../config/db.js";
  * @returns {Promise<number|null>}
  */
 export const checkRecentAnalysis = async (companyName, durationInHours = 24) => {
-  console.log(`[HistoryService] Checking database for recent analysis of: ${companyName}`);
+  const normalizedSearch = (companyName || "").trim().toLowerCase();
+  console.log(`[HistoryService] Checking database for recent analysis of: ${normalizedSearch}`);
   try {
     if (!pool) {
       console.warn("[HistoryService] DB Pool not available. Skipping cache check.");
       return null;
     }
-    const cutoffDate = new Date(Date.now() - durationInHours * 60 * 60 * 1000);
     const [rows] = await pool.query(`
       SELECT r.id
       FROM reports r
       JOIN companies c ON r.company_id = c.id
-      WHERE c.name = ? AND r.created_at > ?
+      WHERE LOWER(TRIM(c.name)) = ? AND r.created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? HOUR)
       ORDER BY r.created_at DESC
       LIMIT 1
-    `, [companyName, cutoffDate]);
+    `, [normalizedSearch, durationInHours]);
 
     if (rows.length > 0) {
       return rows[0].id;
@@ -196,33 +196,29 @@ export const addReportToDb = async (reportData) => {
     );
 
     let companyId;
-    const now = new Date();
     if (companyRows.length > 0) {
       companyId = companyRows[0].id;
       await connection.query(
-        "UPDATE companies SET industry = ?, ceo = ?, founded = ?, headquarters = ?, summary = ?, updated_at = ? WHERE id = ?",
+        "UPDATE companies SET industry = ?, ceo = ?, founded = ?, headquarters = ?, summary = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?",
         [
           reportData.profile?.industry || null,
           reportData.profile?.ceo || null,
           reportData.profile?.founded || null,
           reportData.profile?.headquarters || null,
           reportData.summary || null,
-          now,
           companyId
         ]
       );
     } else {
       const [insertCompanyResult] = await connection.query(
-        "INSERT INTO companies (name, industry, ceo, founded, headquarters, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO companies (name, industry, ceo, founded, headquarters, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())",
         [
           reportData.company,
           reportData.profile?.industry || null,
           reportData.profile?.ceo || null,
           reportData.profile?.founded || null,
           reportData.profile?.headquarters || null,
-          reportData.summary || null,
-          now,
-          now
+          reportData.summary || null
         ]
       );
       companyId = insertCompanyResult.insertId;
@@ -238,15 +234,14 @@ export const addReportToDb = async (reportData) => {
     };
 
     const [insertReportResult] = await connection.query(
-      "INSERT INTO reports (company_id, recommendation, confidence, investment_score, reason, ai_explanation, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO reports (company_id, recommendation, confidence, investment_score, reason, ai_explanation, created_at) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())",
       [
         companyId,
         reportData.recommendation || "PASS",
         reportData.confidence || 0,
         reportData.investmentScore || 0,
         reportData.reason || "",
-        JSON.stringify(aiExplanationData),
-        now
+        JSON.stringify(aiExplanationData)
       ]
     );
     const reportId = insertReportResult.insertId;
@@ -310,8 +305,8 @@ export const addReportToDb = async (reportData) => {
 
     // 7. Insert to search history
     await connection.query(
-      "INSERT INTO search_history (query, created_at) VALUES (?, ?)",
-      [reportData.company, now]
+      "INSERT INTO search_history (query, created_at) VALUES (?, UTC_TIMESTAMP())",
+      [reportData.company]
     );
 
     await connection.commit();
