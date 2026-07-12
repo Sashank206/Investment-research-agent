@@ -2,7 +2,12 @@ import React from "react";
 import ConfidenceMeter from "./ConfidenceMeter";
 
 export default function RecommendationCard({ recommendation, confidence, investmentScore, reason, aiExplanation }) {
-  const isInvest = recommendation?.toUpperCase() === "INVEST";
+  const recUpper = recommendation?.toUpperCase();
+  const badgeClass = recUpper === "INVEST"
+    ? "bg-emerald-950/40 text-emerald-400 border-emerald-900"
+    : recUpper === "HOLD"
+      ? "bg-amber-950/40 text-amber-400 border-amber-900"
+      : "bg-red-950/40 text-red-400 border-red-900";
 
   return (
     <div className="bg-zinc-950/40 border border-zinc-800 rounded-2xl p-6 md:p-8 text-left space-y-6">
@@ -11,11 +16,7 @@ export default function RecommendationCard({ recommendation, confidence, investm
         <div className="space-y-3">
           <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">AI Analyst Consensus</span>
           <div className="flex items-center gap-3">
-            <span className={`text-3xl md:text-5xl font-black tracking-tight px-4 py-1.5 rounded-xl border ${
-              isInvest 
-                ? "bg-emerald-950/40 text-emerald-400 border-emerald-900" 
-                : "bg-red-950/40 text-red-400 border-red-900"
-            }`}>
+            <span className={`text-3xl md:text-5xl font-black tracking-tight px-4 py-1.5 rounded-xl border ${badgeClass}`}>
               {recommendation}
             </span>
           </div>
@@ -26,7 +27,13 @@ export default function RecommendationCard({ recommendation, confidence, investm
           <ConfidenceMeter 
             value={confidence} 
             label="Confidence" 
-            colorClass={isInvest ? "text-emerald-500" : "text-red-500"} 
+            colorClass={
+              recUpper === "INVEST"
+                ? "text-emerald-500"
+                : recUpper === "HOLD"
+                  ? "text-amber-500"
+                  : "text-red-500"
+            } 
           />
           <ConfidenceMeter 
             value={investmentScore} 

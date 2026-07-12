@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
 import Timeline from "./Timeline";
 
+const rawSteps = [
+  "Researching Company Profile...",
+  "Collecting Financial Statements & Metrics...",
+  "Scraping Latest News & Social Sentiment...",
+  "Running SWOT & Risk Assessment Models...",
+  "Synthesizing Investment Score & Verdict..."
+];
+
 export default function LoadingScreen({ companyName }) {
   const [currentStep, setCurrentStep] = useState(0);
-
-  const rawSteps = [
-    "Researching Company Profile...",
-    "Collecting Financial Statements & Metrics...",
-    "Scraping Latest News & Social Sentiment...",
-    "Running SWOT & Risk Assessment Models...",
-    "Synthesizing Investment Score & Verdict..."
-  ];
 
   useEffect(() => {
     const interval = setInterval(() => {

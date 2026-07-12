@@ -184,6 +184,26 @@ const ValuationChart = ({ valuationProjections }) => {
   );
 };
 
+const PdfHeader = ({ companyName, reportId }) => (
+  <div className="flex justify-between items-center border-b border-[#D1D5DB] pb-2 mb-4 text-[10px] text-[#4B5563] font-bold uppercase tracking-wider">
+    <span>{companyName} Investment Research Report</span>
+    <span>Report ID: {reportId}</span>
+  </div>
+);
+
+const PdfFooter = ({ pageNumber, totalPages = 6, timestamp }) => {
+  const formattedTime = timestamp 
+    ? new Date(timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+  return (
+    <div className="flex justify-between items-center border-t border-[#D1D5DB] pt-2 text-[10px] text-[#4B5563] font-bold uppercase tracking-wider mt-auto">
+      <span>FinSight AI · Equity Research Agent</span>
+      <span>Generated: {formattedTime}</span>
+      <span>Page {pageNumber} of {totalPages}</span>
+    </div>
+  );
+};
+
 export default function Dashboard() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -310,7 +330,9 @@ export default function Dashboard() {
                     }
                   };
                   Array.from(sheet.cssRules || []).forEach(sanitizeRule);
-                } catch (sheetErr) {}
+                } catch {
+                  // ignore stylesheet access errors (e.g. CORS)
+                }
               });
             } catch (err) {
               console.warn("Failed to sanitize styleSheets:", err);
@@ -327,7 +349,9 @@ export default function Dashboard() {
                     cleanText = cleanText.replace(/color-mix\([^)]+\)/g, "rgba(120, 119, 125, 0.5)");
                     styleEl.textContent = cleanText;
                   }
-                } catch (styleErr) {}
+                } catch {
+                  // ignore styling rule sanitation issues
+                }
               });
             } catch (err) {
               console.warn("Failed to sanitize style tags:", err);
@@ -506,6 +530,128 @@ export default function Dashboard() {
               </div>
             </section>
           )}
+
+          {/* ── Future Growth Outlook ── */}
+          {(() => {
+            const outlook = data.aiFutureOutlook || {
+              shortTermOutlook: "Outlook details are currently being summarized.",
+              mediumTermOutlook: "Medium-term milestones are under evaluation.",
+              longTermOutlook: "Long-term projections are currently being assessed.",
+              growthOpportunities: ["Expansion into adjacent markets", "AI adoption and automated workflows", "Product optimization", "Global scaling initiatives", "Strategic industry alliances"],
+              futureChallenges: ["Competitive pressure", "Regulatory compliance risk", "Macroeconomic headwinds", "Technological disruptions", "Execution capabilities"],
+              futureGrowthRating: "★★★★☆",
+              futureGrowthScore: 80,
+              futureRecommendation: "Strong Future Potential",
+              futureRecommendationReasoning: "The company maintains solid competitive advantages and a clear growth roadmap."
+            };
+
+            return (
+              <section className="space-y-4 text-left">
+                <h2 className="text-xl font-bold text-white">Future Growth Outlook</h2>
+                <div className="p-6 bg-zinc-950/40 border border-zinc-800 rounded-2xl space-y-6">
+                  
+                  {/* Top Metrics Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    
+                    {/* Score Circle */}
+                    <div className="md:col-span-4 flex flex-col items-center justify-center p-4 bg-zinc-900/30 border border-zinc-800 rounded-xl text-center">
+                      <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Growth Score</span>
+                      <div className="relative flex items-center justify-center">
+                        <svg className="w-24 h-24 transform -rotate-90">
+                          <circle
+                            cx="48"
+                            cy="48"
+                            r="40"
+                            stroke="rgba(39, 39, 42, 0.4)"
+                            strokeWidth="6"
+                            fill="transparent"
+                          />
+                          <circle
+                            cx="48"
+                            cy="48"
+                            r="40"
+                            stroke="#f59e0b"
+                            strokeWidth="6"
+                            fill="transparent"
+                            strokeDasharray={2 * Math.PI * 40}
+                            strokeDashoffset={2 * Math.PI * 40 - (outlook.futureGrowthScore || 80) / 100 * (2 * Math.PI * 40)}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span className="absolute text-xl font-extrabold text-white">
+                          {outlook.futureGrowthScore || 80}
+                        </span>
+                      </div>
+                      <div className="text-amber-500 text-sm font-bold mt-3 tracking-widest">{outlook.futureGrowthRating}</div>
+                    </div>
+
+                    {/* Classification & Scenario Projections */}
+                    <div className="md:col-span-8 space-y-4">
+                      <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded-xl">
+                        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Future Classification</span>
+                        <h4 className="text-base font-bold text-amber-500 mt-1">{outlook.futureRecommendation}</h4>
+                        <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{outlook.futureRecommendationReasoning}</p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="p-3 bg-zinc-900/20 border border-zinc-800/60 rounded-xl text-center">
+                          <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider block">Year 1 Target</span>
+                          <span className="text-sm font-bold text-white block mt-1">{outlook.valuationProjections?.year1Target || "N/A"}</span>
+                        </div>
+                        <div className="p-3 bg-zinc-900/20 border border-zinc-800/60 rounded-xl text-center">
+                          <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider block">Year 3 Target</span>
+                          <span className="text-sm font-bold text-white block mt-1">{outlook.valuationProjections?.year3Target || "N/A"}</span>
+                        </div>
+                        <div className="p-3 bg-zinc-900/20 border border-zinc-800/60 rounded-xl text-center">
+                          <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider block">Year 5 Target</span>
+                          <span className="text-sm font-bold text-white block mt-1">{outlook.valuationProjections?.year5Target || "N/A"}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Growth Catalysts vs Future Challenges */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 bg-emerald-950/10 border border-emerald-900/30 rounded-xl space-y-2">
+                      <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-wider border-b border-emerald-900/20 pb-1">Opportunities & Catalysts</h4>
+                      <ul className="list-disc list-inside text-xs text-zinc-300 space-y-1.5 leading-relaxed font-semibold">
+                        {(outlook.growthOpportunities || []).slice(0, 4).map((item, idx) => (
+                          <li key={idx} className="text-zinc-300">{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div className="p-4 bg-rose-950/10 border border-rose-900/30 rounded-xl space-y-2">
+                      <h4 className="text-xs font-bold text-rose-400 uppercase tracking-wider border-b border-rose-900/20 pb-1">Challenges & Risks</h4>
+                      <ul className="list-disc list-inside text-xs text-zinc-300 space-y-1.5 leading-relaxed font-semibold">
+                        {(outlook.futureChallenges || []).slice(0, 4).map((item, idx) => (
+                          <li key={idx} className="text-zinc-300">{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Short / Medium / Long Term Horizons */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-zinc-800 pt-4">
+                    <div className="p-3 bg-zinc-900/20 border border-zinc-800/80 rounded-xl space-y-1">
+                      <span className="text-[9px] font-bold text-blue-400 uppercase tracking-wider">Short-Term (6-12 Months)</span>
+                      <p className="text-xs text-zinc-400 leading-relaxed line-clamp-4">{outlook.shortTermOutlook}</p>
+                    </div>
+                    <div className="p-3 bg-zinc-900/20 border border-zinc-800/80 rounded-xl space-y-1">
+                      <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Medium-Term (1-3 Years)</span>
+                      <p className="text-xs text-zinc-400 leading-relaxed line-clamp-4">{outlook.mediumTermOutlook}</p>
+                    </div>
+                    <div className="p-3 bg-zinc-900/20 border border-zinc-800/80 rounded-xl space-y-1">
+                      <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider">Long-Term (3-10 Years)</span>
+                      <p className="text-xs text-zinc-400 leading-relaxed line-clamp-4">{outlook.longTermOutlook}</p>
+                    </div>
+                  </div>
+
+                </div>
+              </section>
+            );
+          })()}
         </div>
 
         {/* Right: Risks + News */}
@@ -616,26 +762,6 @@ export default function Dashboard() {
           fontFamily: 'system-ui, -apple-system, sans-serif'
         };
 
-        const PdfHeader = ({ companyName, reportId }) => (
-          <div className="flex justify-between items-center border-b border-[#D1D5DB] pb-2 mb-4 text-[10px] text-[#4B5563] font-bold uppercase tracking-wider">
-            <span>{companyName} Investment Research Report</span>
-            <span>Report ID: {reportId}</span>
-          </div>
-        );
-
-        const PdfFooter = ({ pageNumber, totalPages = 6, timestamp }) => {
-          const formattedTime = timestamp 
-            ? new Date(timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
-            : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-          return (
-            <div className="flex justify-between items-center border-t border-[#D1D5DB] pt-2 text-[10px] text-[#4B5563] font-bold uppercase tracking-wider mt-auto">
-              <span>FinSight AI · Equity Research Agent</span>
-              <span>Generated: {formattedTime}</span>
-              <span>Page {pageNumber} of {totalPages}</span>
-            </div>
-          );
-        };
-
         return (
           <div id="pdf-report-content" className="pointer-events-none" style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '800px' }}>
             
@@ -653,21 +779,21 @@ export default function Dashboard() {
 
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-4 gap-4 mb-6">
-                  <div className="bg-white border border-[#D1D5DB] p-4 rounded-xl shadow-sm">
-                    <p className="text-[10px] text-[#4B5563] uppercase font-bold tracking-wider mb-1">Chief Executive</p>
-                    <p className="text-[11.5px] font-extrabold text-[#111827] truncate">{data.profile?.ceo || "N/A"}</p>
+                  <div className="bg-white border border-[#D1D5DB] p-3.5 rounded-xl shadow-sm flex flex-col justify-between" style={{ minHeight: '68px' }}>
+                    <p className="text-[9.5px] text-[#4B5563] uppercase font-bold tracking-wider mb-1 leading-none">Chief Executive</p>
+                    <p className="text-[12px] font-extrabold text-[#111827] leading-tight" style={{ color: '#111827' }}>{data.profile?.ceo || "N/A"}</p>
                   </div>
-                  <div className="bg-white border border-[#D1D5DB] p-4 rounded-xl shadow-sm">
-                    <p className="text-[10px] text-[#4B5563] uppercase font-bold tracking-wider mb-1">Headquarters</p>
-                    <p className="text-[11.5px] font-extrabold text-[#111827] truncate">{data.profile?.headquarters || "N/A"}</p>
+                  <div className="bg-white border border-[#D1D5DB] p-3.5 rounded-xl shadow-sm flex flex-col justify-between" style={{ minHeight: '68px' }}>
+                    <p className="text-[9.5px] text-[#4B5563] uppercase font-bold tracking-wider mb-1 leading-none">Headquarters</p>
+                    <p className="text-[12px] font-extrabold text-[#111827] leading-tight" style={{ color: '#111827' }}>{data.profile?.headquarters || "N/A"}</p>
                   </div>
-                  <div className="bg-white border border-[#D1D5DB] p-4 rounded-xl shadow-sm">
-                    <p className="text-[10px] text-[#4B5563] uppercase font-bold tracking-wider mb-1">Year Founded</p>
-                    <p className="text-[11.5px] font-extrabold text-[#111827] truncate">{data.profile?.founded || "N/A"}</p>
+                  <div className="bg-white border border-[#D1D5DB] p-3.5 rounded-xl shadow-sm flex flex-col justify-between" style={{ minHeight: '68px' }}>
+                    <p className="text-[9.5px] text-[#4B5563] uppercase font-bold tracking-wider mb-1 leading-none">Year Founded</p>
+                    <p className="text-[12px] font-extrabold text-[#111827] leading-tight" style={{ color: '#111827' }}>{data.profile?.founded || "N/A"}</p>
                   </div>
-                  <div className="bg-white border border-[#D1D5DB] p-4 rounded-xl shadow-sm">
-                    <p className="text-[10px] text-[#4B5563] uppercase font-bold tracking-wider mb-1">Report Date</p>
-                    <p className="text-[11.5px] font-extrabold text-[#111827] truncate">{data.createdAt ? new Date(data.createdAt).toLocaleDateString() : "N/A"}</p>
+                  <div className="bg-white border border-[#D1D5DB] p-3.5 rounded-xl shadow-sm flex flex-col justify-between" style={{ minHeight: '68px' }}>
+                    <p className="text-[9.5px] text-[#4B5563] uppercase font-bold tracking-wider mb-1 leading-none">Report Date</p>
+                    <p className="text-[12px] font-extrabold text-[#111827] leading-tight" style={{ color: '#111827' }}>{data.createdAt ? new Date(data.createdAt).toLocaleDateString() : "N/A"}</p>
                   </div>
                 </div>
 
@@ -679,7 +805,7 @@ export default function Dashboard() {
                       <h2 className="text-[18px] font-extrabold text-[#1E3A8A] uppercase tracking-wider border-b border-[#D1D5DB] pb-2 mb-3">
                         Company Overview
                       </h2>
-                      <p className="text-[11.5px] text-[#111827] leading-relaxed font-semibold mb-4">
+                      <p className="text-[11.5px] text-[#111827] leading-relaxed font-semibold mb-4" style={{ color: '#111827' }}>
                         {data.summary || `Detailed investment analysis and quantitative modeling of ${data.company}, evaluating core financial health, competitive moat metrics, SWOT variables, and long-term future projections.`}
                       </p>
                     </div>
@@ -688,7 +814,7 @@ export default function Dashboard() {
                       <h2 className="text-[18px] font-extrabold text-[#1E3A8A] uppercase tracking-wider border-b border-[#D1D5DB] pb-2 mb-3">
                         Executive Summary
                       </h2>
-                      <p className="text-[11.5px] text-[#111827] leading-relaxed font-semibold">
+                      <p className="text-[11.5px] text-[#111827] leading-relaxed font-semibold" style={{ color: '#111827' }}>
                         This report presents an institutional research perspective on {data.company}. By synthesizing market intelligence, management competence, and balance sheet capabilities, the analysis develops a comprehensive ratings outlook.
                       </p>
                     </div>
@@ -697,7 +823,7 @@ export default function Dashboard() {
                   {/* Right Column: Recommendation focus card */}
                   <div className="col-span-5 flex">
                     <div className="border border-[#D1D5DB] rounded-xl overflow-hidden bg-white shadow-sm flex flex-col w-full">
-                      <div className="bg-[#EEF2FF] px-5 py-3 border-b border-[#D1D5DB] flex justify-between items-center">
+                      <div className="px-5 py-3 border-b border-[#D1D5DB] flex justify-between items-center" style={{ backgroundColor: '#EEF2FF' }}>
                         <span className="text-[15px] font-extrabold text-[#1E3A8A] uppercase tracking-wider flex items-center gap-1.5">
                           Investment Recommendation
                         </span>
@@ -706,11 +832,15 @@ export default function Dashboard() {
                       <div className="p-4 grid grid-cols-2 gap-4 items-center bg-white text-center border-b border-[#D1D5DB] flex-1">
                         <div className="col-span-2">
                           <p className="text-[10px] text-[#4B5563] font-bold uppercase">Decision Outlook</p>
-                          <span className={`inline-block mt-2 px-4 py-1.5 text-[15px] font-extrabold rounded-lg uppercase tracking-widest ${
-                            data.recommendation === "INVEST" 
-                              ? "bg-emerald-100 text-[#16A34A] border border-emerald-300"
-                              : "bg-rose-100 text-[#DC2626] border border-rose-300"
-                          }`}>
+                          <span 
+                            className="inline-block mt-2 px-4 py-1.5 text-[15px] font-extrabold rounded-lg uppercase tracking-widest border"
+                            style={data.recommendation === "INVEST" 
+                              ? { backgroundColor: '#D1FAE5', borderColor: '#34D399', color: '#059669' }
+                              : data.recommendation === "HOLD"
+                                ? { backgroundColor: '#FEF3C7', borderColor: '#F59E0B', color: '#D97706' }
+                                : { backgroundColor: '#FEE2E2', borderColor: '#F87171', color: '#DC2626' }
+                            }
+                          >
                             {data.recommendation}
                           </span>
                         </div>
@@ -725,16 +855,21 @@ export default function Dashboard() {
                         <div className="border-t border-[#D1D5DB] pt-3 col-span-2">
                           <p className="text-[10px] text-[#4B5563] font-bold uppercase mb-1">Risk Profile & Potential</p>
                           <div className="flex justify-center gap-2">
-                            <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${
-                              (data.investmentScore || 0) >= 75 
-                                ? "bg-emerald-50 text-[#16A34A] border-emerald-200" 
+                            <span 
+                              className="px-2 py-0.5 text-[10px] font-bold rounded uppercase border"
+                              style={(data.investmentScore || 0) >= 75 
+                                ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', color: '#059669' } 
                                 : (data.investmentScore || 0) >= 50 
-                                  ? "bg-amber-50 text-[#D97706] border-amber-200" 
-                                  : "bg-rose-50 text-[#DC2626] border-rose-200"
-                            }`}>
+                                  ? { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#D97706' } 
+                                  : { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', color: '#DC2626' }
+                              }
+                            >
                               {(data.investmentScore || 0) >= 75 ? "Low Risk" : (data.investmentScore || 0) >= 50 ? "Medium Risk" : "High Risk"}
                             </span>
-                            <span className="px-2 py-0.5 bg-blue-50 text-[#2563EB] border border-blue-200 text-[10px] font-bold rounded uppercase">
+                            <span 
+                              className="px-2 py-0.5 border text-[10px] font-bold rounded uppercase"
+                              style={{ backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', color: '#2563EB' }}
+                            >
                               {aiFutureOutlook.futureRecommendation || "Growth Potential"}
                             </span>
                           </div>
@@ -885,46 +1020,46 @@ export default function Dashboard() {
 
                 {/* SWOT grid */}
                 <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="border border-emerald-200 bg-emerald-50/15 p-4 rounded-xl space-y-2 h-[155px] flex flex-col shadow-sm">
-                    <h4 className="text-[15px] font-extrabold text-emerald-800 uppercase tracking-wider border-b border-emerald-200 pb-1">
+                  <div className="border p-3.5 rounded-xl space-y-1.5 h-[155px] flex flex-col shadow-sm" style={{ borderColor: '#A7F3D0', backgroundColor: 'rgba(236, 253, 245, 0.25)' }}>
+                    <h4 className="text-[14px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#065F46', borderBottomColor: '#A7F3D0' }}>
                       Strengths (S)
                     </h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-zinc-800 space-y-1 font-semibold leading-relaxed overflow-hidden">
+                    <ul className="list-disc list-inside space-y-0.5 font-semibold leading-tight overflow-hidden text-left">
                       {(data.swot?.strengths || []).slice(0, 3).map((s, idx) => (
-                        <li key={idx} className="truncate">{s}</li>
+                        <li key={idx} style={{ color: '#065F46', fontSize: '11px' }}>{s}</li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="border border-amber-200 bg-amber-50/15 p-4 rounded-xl space-y-2 h-[155px] flex flex-col shadow-sm">
-                    <h4 className="text-[15px] font-extrabold text-amber-800 uppercase tracking-wider border-b border-amber-200 pb-1">
+                  <div className="border p-3.5 rounded-xl space-y-1.5 h-[155px] flex flex-col shadow-sm" style={{ borderColor: '#FDE68A', backgroundColor: 'rgba(255, 251, 235, 0.25)' }}>
+                    <h4 className="text-[14px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#92400E', borderBottomColor: '#FDE68A' }}>
                       Weaknesses (W)
                     </h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-zinc-800 space-y-1 font-semibold leading-relaxed overflow-hidden">
+                    <ul className="list-disc list-inside space-y-0.5 font-semibold leading-tight overflow-hidden text-left">
                       {(data.swot?.weaknesses || []).slice(0, 3).map((w, idx) => (
-                        <li key={idx} className="truncate">{w}</li>
+                        <li key={idx} style={{ color: '#92400E', fontSize: '11px' }}>{w}</li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="border border-blue-200 bg-blue-50/15 p-4 rounded-xl space-y-2 h-[155px] flex flex-col shadow-sm">
-                    <h4 className="text-[15px] font-extrabold text-blue-800 uppercase tracking-wider border-b border-blue-200 pb-1">
+                  <div className="border p-3.5 rounded-xl space-y-1.5 h-[155px] flex flex-col shadow-sm" style={{ borderColor: '#BFDBFE', backgroundColor: 'rgba(239, 246, 255, 0.25)' }}>
+                    <h4 className="text-[14px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#1E40AF', borderBottomColor: '#BFDBFE' }}>
                       Opportunities (O)
                     </h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-zinc-800 space-y-1 font-semibold leading-relaxed overflow-hidden">
+                    <ul className="list-disc list-inside space-y-0.5 font-semibold leading-tight overflow-hidden text-left">
                       {(data.swot?.opportunities || []).slice(0, 3).map((o, idx) => (
-                        <li key={idx} className="truncate">{o}</li>
+                        <li key={idx} style={{ color: '#1E40AF', fontSize: '11px' }}>{o}</li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="border border-rose-200 bg-rose-50/15 p-4 rounded-xl space-y-2 h-[155px] flex flex-col shadow-sm">
-                    <h4 className="text-[15px] font-extrabold text-rose-800 uppercase tracking-wider border-b border-rose-200 pb-1">
+                  <div className="border p-3.5 rounded-xl space-y-1.5 h-[155px] flex flex-col shadow-sm" style={{ borderColor: '#FCA5A5', backgroundColor: 'rgba(254, 242, 242, 0.25)' }}>
+                    <h4 className="text-[14px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#991B1B', borderBottomColor: '#FCA5A5' }}>
                       Threats (T)
                     </h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-zinc-800 space-y-1 font-semibold leading-relaxed overflow-hidden">
+                    <ul className="list-disc list-inside space-y-0.5 font-semibold leading-tight overflow-hidden text-left">
                       {(data.swot?.threats || []).slice(0, 3).map((t, idx) => (
-                        <li key={idx} className="truncate">{t}</li>
+                        <li key={idx} style={{ color: '#991B1B', fontSize: '11px' }}>{t}</li>
                       ))}
                     </ul>
                   </div>
@@ -935,7 +1070,7 @@ export default function Dashboard() {
                   <h4 className="text-[15px] font-extrabold text-[#1E3A8A] uppercase tracking-wider border-b border-zinc-200 pb-1">Strategic Risk Matrix</h4>
                   <div className="border border-[#D1D5DB] rounded-xl overflow-hidden bg-white shadow-sm">
                     <table className="min-w-full divide-y divide-[#D1D5DB] text-left text-[11.5px]">
-                      <thead className="bg-[#EEF2FF] text-[#1E3A8A]">
+                      <thead className="text-[#1E3A8A]" style={{ backgroundColor: '#EEF2FF' }}>
                         <tr>
                           <th className="px-4 py-3.5 font-bold uppercase tracking-wider text-[10px] w-1/4 border-r border-[#D1D5DB]">Risk Category</th>
                           <th className="px-4 py-3.5 font-bold uppercase tracking-wider text-[10px] border-r border-[#D1D5DB]">Exposure</th>
@@ -945,16 +1080,23 @@ export default function Dashboard() {
                       <tbody className="divide-y divide-zinc-200 font-semibold text-[#111827] bg-white">
                         {(data.risks || []).slice(0, 4).map((r, idx) => {
                           const level = idx === 0 ? "High" : idx === 1 ? "Medium" : "Low";
-                          const badgeColor = level === "High" ? "bg-rose-50 text-[#DC2626] border-rose-200" : level === "Medium" ? "bg-amber-50 text-[#D97706] border-amber-200" : "bg-emerald-50 text-[#16A34A] border-emerald-200";
+                          const badgeStyle = level === "High" 
+                            ? { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', color: '#DC2626' } 
+                            : level === "Medium" 
+                              ? { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#D97706' } 
+                              : { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', color: '#16A34A' };
                           return (
                             <tr key={idx} className="even:bg-[#F9FAFB] h-[55px]">
                               <td className="px-4 py-2 font-bold text-[#1E3A8A] uppercase tracking-wider text-[10px] border-r border-[#D1D5DB]">{r.category}</td>
                               <td className="px-4 py-2 border-r border-[#D1D5DB] text-center">
-                                <span className={`px-2 py-0.5 text-[9px] font-bold rounded uppercase border ${badgeColor}`}>
+                                <span 
+                                  className="px-2 py-0.5 text-[9px] font-bold rounded uppercase border"
+                                  style={badgeStyle}
+                                >
                                   {level}
                                 </span>
                               </td>
-                              <td className="px-4 py-2 leading-relaxed text-[11.5px]">{r.description}</td>
+                              <td className="px-4 py-2 leading-relaxed text-[11.5px]" style={{ color: '#111827' }}>{r.description}</td>
                             </tr>
                           );
                         })}
@@ -987,22 +1129,22 @@ export default function Dashboard() {
                     };
                     const icons = {
                       businessAnalysis: (
-                        <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5" style={{ color: '#2563EB' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                         </svg>
                       ),
                       competitivePosition: (
-                        <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5" style={{ color: '#2563EB' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                         </svg>
                       ),
                       industryTrend: (
-                        <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5" style={{ color: '#2563EB' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                         </svg>
                       ),
                       managementAnalysis: (
-                        <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-5 h-5" style={{ color: '#2563EB' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                       ),
@@ -1015,14 +1157,17 @@ export default function Dashboard() {
                             {labels[key] || key}
                           </h4>
                         </div>
-                        <p className="text-[11.5px] text-[#4B5563] leading-relaxed font-semibold flex-1 mt-2 line-clamp-5">{val}</p>
+                        <p className="text-[11px] text-[#4B5563] leading-relaxed font-semibold flex-1 mt-2 line-clamp-5">{val}</p>
                       </div>
                     );
                   })}
                 </div>
 
                 {/* Highlighted Critical Insights focus panel */}
-                <div className="border border-[#D1D5DB] border-l-4 border-l-[#1E3A8A] rounded-r-xl overflow-hidden bg-[#EEF2FF]/60 shadow-sm flex-1 flex flex-col justify-center">
+                <div 
+                  className="border border-[#D1D5DB] border-l-4 border-l-[#1E3A8A] rounded-r-xl overflow-hidden shadow-sm flex-1 flex flex-col justify-center"
+                  style={{ backgroundColor: 'rgba(238, 242, 255, 0.6)' }}
+                >
                   <div className="px-5 py-2.5 border-b border-[#D1D5DB] flex justify-between items-center text-[10px] font-extrabold text-[#1E3A8A]">
                     <span>CRITICAL INSIGHTS ANALYSIS SUMMARY</span>
                     <span>ANALYST FOCUS</span>
@@ -1030,19 +1175,19 @@ export default function Dashboard() {
                   <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-4 text-[11.5px] font-semibold text-[#111827]">
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-[#1E3A8A] block">Core Strength</span>
-                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed truncate">{aiInsights.mostImportantStrength}</p>
+                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed line-clamp-2">{aiInsights.mostImportantStrength}</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-[#1E3A8A] block">Primary Opportunity</span>
-                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed truncate">{aiInsights.primaryOpportunity || aiInsights.biggestOpportunity}</p>
+                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed line-clamp-2">{aiInsights.primaryOpportunity || aiInsights.biggestOpportunity}</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-[#DC2626] block">Biggest Risk Factor</span>
-                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed truncate">{aiInsights.biggestRisk}</p>
+                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed line-clamp-2">{aiInsights.biggestRisk}</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-[#D97706] block">Latent / Hidden Threat</span>
-                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed truncate">{aiInsights.hiddenThreat || aiInsights.hiddenRisk}</p>
+                      <p className="text-[11.5px] text-[#4B5563] mt-0.5 leading-relaxed line-clamp-2">{aiInsights.hiddenThreat || aiInsights.hiddenRisk}</p>
                     </div>
                     <div className="col-span-2 border-t border-[#D1D5DB] pt-3">
                       <span className="text-[10px] font-extrabold uppercase text-[#1E3A8A] block">Competitive Moat Analysis</span>
@@ -1070,39 +1215,39 @@ export default function Dashboard() {
                 
                 {/* Timeline Cards */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
-                  <div className="border border-[#D1D5DB] rounded-xl p-4 bg-white shadow-sm flex flex-col justify-start h-[175px]">
-                    <span className="px-2.5 py-0.5 bg-blue-50 text-blue-800 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2">Short-Term</span>
+                  <div className="border border-[#D1D5DB] rounded-xl p-3.5 bg-white shadow-sm flex flex-col justify-start h-[175px]" style={{ backgroundColor: '#EFF6FF' }}>
+                    <span className="px-2.5 py-0.5 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2" style={{ backgroundColor: '#D1E9F6', color: '#1E40AF' }}>Short-Term</span>
                     <h4 className="text-[15px] font-extrabold text-[#1E3A8A] mb-1">6-12 Months</h4>
-                    <p className="text-[11.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.shortTermOutlook}</p>
+                    <p className="text-[10.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.shortTermOutlook}</p>
                   </div>
-                  <div className="border border-[#D1D5DB] rounded-xl p-4 bg-white shadow-sm flex flex-col justify-start h-[175px]">
-                    <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-800 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2">Medium-Term</span>
-                    <h4 className="text-[15px] font-extrabold text-indigo-900 mb-1">1-3 Years</h4>
-                    <p className="text-[11.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.mediumTermOutlook}</p>
+                  <div className="border border-[#D1D5DB] rounded-xl p-3.5 bg-white shadow-sm flex flex-col justify-start h-[175px]" style={{ backgroundColor: '#EEF2FF' }}>
+                    <span className="px-2.5 py-0.5 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2" style={{ backgroundColor: '#E0E7FF', color: '#3730A3' }}>Medium-Term</span>
+                    <h4 className="text-[15px] font-extrabold text-indigo-900 mb-1" style={{ color: '#312E81' }}>1-3 Years</h4>
+                    <p className="text-[10.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.mediumTermOutlook}</p>
                   </div>
-                  <div className="border border-[#D1D5DB] rounded-xl p-4 bg-white shadow-sm flex flex-col justify-start h-[175px]">
-                    <span className="px-2.5 py-0.5 bg-purple-50 text-purple-800 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2">Long-Term</span>
-                    <h4 className="text-[15px] font-extrabold text-purple-900 mb-1">3-10 Years</h4>
-                    <p className="text-[11.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.longTermOutlook}</p>
+                  <div className="border border-[#D1D5DB] rounded-xl p-3.5 bg-white shadow-sm flex flex-col justify-start h-[175px]" style={{ backgroundColor: '#F5F3FF' }}>
+                    <span className="px-2.5 py-0.5 text-[9px] font-extrabold rounded uppercase tracking-wider w-max mb-2" style={{ backgroundColor: '#F3E8FF', color: '#6B21A8' }}>Long-Term</span>
+                    <h4 className="text-[15px] font-extrabold text-purple-900 mb-1" style={{ color: '#4C1D95' }}>3-10 Years</h4>
+                    <p className="text-[10.5px] text-[#4B5563] leading-relaxed font-semibold overflow-hidden line-clamp-5">{aiFutureOutlook.longTermOutlook}</p>
                   </div>
                 </div>
 
                 {/* Growth Catalysts vs Challenges */}
                 <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="border border-[#D1D5DB] bg-white p-4 rounded-xl shadow-sm space-y-2 h-[135px] flex flex-col justify-start">
-                    <h4 className="text-[15px] font-extrabold uppercase text-[#16A34A] tracking-wider border-b border-emerald-100 pb-1">Future Opportunities</h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-[#4B5563] space-y-0.5 font-semibold overflow-hidden">
+                  <div className="border p-4 rounded-xl shadow-sm space-y-2 h-[135px] flex flex-col justify-start" style={{ borderColor: '#A7F3D0', backgroundColor: 'rgba(236, 253, 245, 0.25)' }}>
+                    <h4 className="text-[15px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#065F46', borderBottomColor: '#A7F3D0' }}>Future Opportunities</h4>
+                    <ul className="list-disc list-inside text-[10.5px] space-y-0.5 font-semibold overflow-hidden text-left">
                       {(aiFutureOutlook.growthOpportunities || []).slice(0, 4).map((item, idx) => (
-                        <li key={idx} className="truncate">{item}</li>
+                        <li key={idx} style={{ color: '#065F46' }}>{item}</li>
                       ))}
                     </ul>
                   </div>
                   
-                  <div className="border border-[#D1D5DB] bg-white p-4 rounded-xl shadow-sm space-y-2 h-[135px] flex flex-col justify-start">
-                    <h4 className="text-[15px] font-extrabold uppercase text-[#DC2626] tracking-wider border-b border-rose-100 pb-1">Future Challenges</h4>
-                    <ul className="list-disc list-inside text-[11.5px] text-[#4B5563] space-y-0.5 font-semibold overflow-hidden">
+                  <div className="border p-4 rounded-xl shadow-sm space-y-2 h-[135px] flex flex-col justify-start" style={{ borderColor: '#FCA5A5', backgroundColor: 'rgba(254, 242, 242, 0.25)' }}>
+                    <h4 className="text-[15px] font-extrabold uppercase tracking-wider border-b pb-1" style={{ color: '#991B1B', borderBottomColor: '#FCA5A5' }}>Future Challenges</h4>
+                    <ul className="list-disc list-inside text-[10.5px] space-y-0.5 font-semibold overflow-hidden text-left">
                       {(aiFutureOutlook.futureChallenges || []).slice(0, 4).map((item, idx) => (
-                        <li key={idx} className="truncate">{item}</li>
+                        <li key={idx} style={{ color: '#991B1B' }}>{item}</li>
                       ))}
                     </ul>
                   </div>
@@ -1111,7 +1256,7 @@ export default function Dashboard() {
                 {/* Forecast Table matrix */}
                 <div className="border border-[#D1D5DB] rounded-xl overflow-hidden bg-white shadow-sm mb-4">
                   <table className="min-w-full divide-y divide-[#D1D5DB] text-left text-[11.5px] font-semibold">
-                    <thead className="bg-[#EEF2FF] text-[#1E3A8A]">
+                    <thead className="text-[#1E3A8A]" style={{ backgroundColor: '#EEF2FF' }}>
                       <tr className="h-7">
                         <th className="px-3 py-1 font-extrabold text-[10px] border-r border-[#D1D5DB]">Outlook Dimension</th>
                         <th className="px-1 py-1 text-center text-[#16A34A] border-r border-[#D1D5DB] text-[9px] w-[11%]">Positive</th>
@@ -1160,7 +1305,7 @@ export default function Dashboard() {
 
                 {/* Future Growth Index & Assessment details */}
                 <div className="border border-[#D1D5DB] rounded-xl overflow-hidden bg-white shadow-sm">
-                  <div className="bg-[#EEF2FF] px-4 py-2 border-b border-[#D1D5DB] flex justify-between items-center text-[10px] font-bold text-[#1E3A8A]">
+                  <div className="px-4 py-2 border-b border-[#D1D5DB] flex justify-between items-center text-[10px] font-bold text-[#1E3A8A]" style={{ backgroundColor: '#EEF2FF' }}>
                     <span>FUTURE GROWTH INDEX</span>
                     <span>FUTURE POTENTIAL ASSESSMENT</span>
                   </div>
@@ -1204,22 +1349,25 @@ export default function Dashboard() {
                   </h3>
                   <div className="grid grid-cols-3 gap-3">
                     {(data.news || []).slice(0, 3).map((n, idx) => {
-                      const sentimentColors = {
-                        positive: "bg-emerald-100 text-[#16A34A] border-emerald-300",
-                        neutral: "bg-zinc-100 text-[#4B5563] border-zinc-300",
-                        negative: "bg-rose-100 text-[#DC2626] border-rose-300"
+                      const sentimentStyles = {
+                        positive: { backgroundColor: '#D1FAE5', borderColor: '#34D399', color: '#059669' },
+                        neutral: { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB', color: '#4B5563' },
+                        negative: { backgroundColor: '#FEE2E2', borderColor: '#F87171', color: '#DC2626' }
                       };
                       return (
                         <div key={idx} className="border border-[#D1D5DB] p-3 rounded-xl bg-white shadow-sm flex flex-col justify-between h-[155px]">
                           <div className="space-y-1">
                             <div className="flex justify-between items-start gap-1">
                               <span className="text-[9.5px] font-bold text-zinc-400 truncate max-w-[70%]">Source: Web News</span>
-                              <span className={`text-[8px] px-1.5 py-0.2 font-extrabold uppercase rounded border leading-none ${sentimentColors[n.sentiment] || sentimentColors.neutral}`}>
+                              <span 
+                                className="text-[8px] px-1.5 py-0.5 font-extrabold uppercase rounded border leading-none"
+                                style={sentimentStyles[n.sentiment] || sentimentStyles.neutral}
+                              >
                                 {n.sentiment}
                               </span>
                             </div>
                             <h4 className="font-extrabold text-zinc-800 text-[11.5px] leading-tight line-clamp-2">{n.title}</h4>
-                            <p className="text-[10px] text-[#4B5563] font-semibold leading-relaxed line-clamp-4 mt-1">{n.summary || "Summary of recent market details."}</p>
+                            <p className="text-[10px] text-[#4B5563] font-semibold leading-relaxed line-clamp-3 mt-1">{n.summary || "Summary of recent market details."}</p>
                           </div>
                           <span className="text-[8px] text-zinc-400 font-extrabold mt-2 block">Accessed: {new Date(data.createdAt).toLocaleDateString()}</span>
                         </div>
@@ -1235,7 +1383,7 @@ export default function Dashboard() {
                   </h3>
                   <div className="border border-[#D1D5DB] rounded-xl overflow-hidden bg-white shadow-sm">
                     <table className="min-w-full divide-y divide-[#D1D5DB] text-left text-[11.5px]">
-                      <thead className="bg-[#EEF2FF] text-[#1E3A8A]">
+                      <thead className="text-[#1E3A8A]" style={{ backgroundColor: '#EEF2FF' }}>
                         <tr>
                           <th className="px-4 py-2 font-bold uppercase tracking-wider text-[10px] w-1/4">Website Name</th>
                           <th className="px-4 py-2 font-bold uppercase tracking-wider text-[10px]">Article Reference Title</th>
@@ -1248,7 +1396,9 @@ export default function Dashboard() {
                           let domain = "Reference Host";
                           try {
                             domain = new URL(src.url).hostname;
-                          } catch (_) {}
+                          } catch {
+                            // invalid URL, use default host label
+                          }
                           return (
                             <tr key={idx} className="even:bg-[#F9FAFB]">
                               <td className="px-4 py-2 text-[#2563EB] font-bold truncate max-w-[120px]">{domain}</td>
@@ -1305,7 +1455,7 @@ export default function Dashboard() {
                       <span className="text-[8.5px] text-[#4B5563] mt-0.5 leading-tight block">Exposure scoring</span>
                     </div>
                     <div className="text-[#1E3A8A] font-extrabold text-xs col-span-1">➔</div>
-                    <div className="border border-[#D1D5DB] bg-[#EEF2FF] border-[#B4C6FC] p-2 rounded-xl shadow-sm h-[75px] flex flex-col justify-center items-center col-span-1">
+                    <div className="border p-2 rounded-xl shadow-sm h-[75px] flex flex-col justify-center items-center col-span-1" style={{ backgroundColor: '#EEF2FF', borderColor: '#B4C6FC' }}>
                       <span className="text-[10px] font-extrabold text-[#1E3A8A] block">⑦ Decision</span>
                       <span className="text-[8.5px] text-[#2563EB] font-bold mt-0.5 leading-tight block">Final AI Verdict</span>
                     </div>
@@ -1314,7 +1464,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Grounding Disclaimer */}
-                <div className="p-3 bg-[#F8FAFC] border border-[#D1D5DB] rounded-xl space-y-1 mt-3">
+                <div className="p-3 border border-[#D1D5DB] rounded-xl space-y-1 mt-3" style={{ backgroundColor: '#F8FAFC' }}>
                   <h5 className="text-[9.5px] font-extrabold text-[#111827] uppercase tracking-wider">Professional Disclaimer</h5>
                   <p className="text-[9.5px] text-[#4B5563] leading-relaxed font-bold">
                     This report was generated using Artificial Intelligence and publicly available information. It is intended only for educational and research purposes. It should not be considered financial advice. Always perform your own research before making investment decisions.

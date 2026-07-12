@@ -98,7 +98,7 @@ export const fetchReportById = async (id) => {
       FROM swot_analysis
       WHERE report_id = ?
     `, [parseInt(id, 10)]);
-    
+
     const swot = { strengths: [], weaknesses: [], opportunities: [], threats: [] };
     swotRows.forEach(row => {
       if (row.type === 'strength') swot.strengths.push(row.point);

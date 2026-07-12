@@ -11,25 +11,37 @@ export default function History() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
-  const loadHistory = async () => {
-    setLoading(true);
+  const loadHistory = async (active = true) => {
     try {
       const response = await axios.get(`${API_BASE}/api/history`);
-      if (response.data?.success) {
-        setHistory(response.data.data);
-      } else {
-        setError("Failed to retrieve report history.");
+      if (active) {
+        if (response.data?.success) {
+          setHistory(response.data.data);
+        } else {
+          setError("Failed to retrieve report history.");
+        }
       }
     } catch (err) {
       console.error(err);
-      setError("Failed to connect to database.");
+      if (active) {
+        setError("Failed to connect to database.");
+      }
     } finally {
-      setLoading(false);
+      if (active) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadHistory();
+    let active = true;
+    const timer = setTimeout(() => {
+      loadHistory(active);
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   const handleDelete = async (id, e) => {
@@ -102,7 +114,9 @@ export default function History() {
                 <span className={`px-2.5 py-1 text-xs font-semibold rounded-md ${
                   item.recommendation === "INVEST"
                     ? "bg-emerald-950/50 text-emerald-400 border border-emerald-900"
-                    : "bg-red-950/50 text-red-400 border border-red-900"
+                    : item.recommendation === "HOLD"
+                      ? "bg-amber-950/50 text-amber-400 border border-amber-900"
+                      : "bg-red-950/50 text-red-400 border border-red-900"
                 }`}>
                   {item.recommendation}
                 </span>

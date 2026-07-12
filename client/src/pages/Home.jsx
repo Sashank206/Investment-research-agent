@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import SearchBar from "../components/SearchBar";
 
 export default function Home() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const loading = false;
 
   const handleSearch = (companyName) => {
     if (!companyName.trim()) return;
