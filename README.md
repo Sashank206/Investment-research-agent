@@ -55,9 +55,18 @@ Because market dynamics shift rapidly, reports become stale quickly. InvestIQ AI
 
 From the user's perspective, InvestIQ AI operates as a unified, real-time research interface:
 
-<p align="center">
-  <img src="assets/workflow.png" alt="Workflow Diagram" width="80%" />
-</p>
+```mermaid
+flowchart TD
+    Start([Search Company via UI]) --> CacheCheck{Verify Recent Cache}
+    CacheCheck -- Hit --> ServeCache[Serve Instant Report from DB]
+    CacheCheck -- Miss --> Search[Collect Live Public Info via Tavily/Google]
+    Search --> LLM[Analyze Financials & News via Gemini 3.5 Flash]
+    LLM --> Validation{Validate JSON Schema}
+    Validation -- Valid --> Save[Store Report in MySQL Database]
+    Validation -- Invalid --> HandleError[Error Handling / Fallback Parse]
+    Save --> Render[Display Dashboard & Export PDF]
+    HandleError --> Render
+```
 
 1. **User Search**: The user enters a company name in the React web dashboard.
 2. **Relational Cache Check**: The backend verifies if a recent report (e.g., within 24 hours) is already stored in the MySQL database. If a cache hit occurs, it serves the report instantly (~100ms).
@@ -121,9 +130,29 @@ The following diagram maps the data flows between UI inputs, database transactio
 
 The repository is structured with a clean separation between the frontend client and the backend server:
 
-<p align="center">
-  <img src="assets/folder-structure.png" alt="Folder Structure Tree" width="60%" />
-</p>
+```text
+Investment-Research-Agent/
+├── client/                      # React Frontend (Vite)
+│   ├── public/                  # Static assets and icons
+│   └── src/
+│       ├── assets/              # UI images
+│       ├── components/          # Reusable UI components
+│       ├── pages/               # Views (Home, Dashboard, History)
+│       ├── App.jsx              # Client routing
+│       └── main.jsx             # React entry point
+│
+├── server/                      # Express Backend (Node.js)
+│   └── src/
+│       ├── agents/              # AI Agents (Gemini reasoning & Tavily)
+│       ├── config/              # Database pool configuration
+│       ├── controllers/         # API route handlers
+│       ├── database/            # Schema scripts (schema.sql)
+│       ├── middleware/          # Request validation & error handling
+│       ├── routes/              # Express API routers
+│       └── server.js            # Backend bootstrap
+│
+└── README.md                    # Project Documentation
+```
 
 ### Key Project Modules
 * [client/src/components](file:///d:/project/Investment-Research-Agent/client/src/components): UI components, including SWOT grids, news lists, metrics cards, and SVG gauges.
@@ -304,9 +333,18 @@ The database stores reports in a normalized schema to minimize duplication and s
 
 The AI reasoning pipeline operates as a structured retrieval-augmented generation sequence:
 
-<p align="center">
-  <img src="assets/llm-pipeline.png" alt="LLM Pipeline Diagram" width="85%" />
-</p>
+```mermaid
+flowchart LR
+    Query[User Query] --> Cache{Cache Check}
+    Cache -- Hit --> Display[Frontend Dashboard]
+    Cache -- Miss --> Tavily[Tavily Search Retrieval]
+    Tavily --> Context[Context Builder]
+    Context --> Gemini[Gemini 3.5 Flash Inference]
+    Gemini --> Report[Investment Report JSON]
+    Report --> Validation[JSON Schema Validator]
+    Validation --> DB[(MySQL Cache Database)]
+    DB --> Display
+```
 
 1. **Information Retrieval**: The Tavily API queries live search indices for SEC highlights, recent financial press releases, stock trends, and regulatory alerts.
 2. **Context Compilation**: The retrieved data is sanitized, de-duplicated, and constructed into structured context strings.
@@ -336,9 +374,27 @@ InvestIQ AI compiles multi-page PDF documents client-side using `jsPDF` and cust
 
 The application is deployed across three cloud platforms:
 
-<p align="center">
-  <img src="assets/deployment-architecture.png" alt="Deployment Diagram" width="70%" />
-</p>
+```mermaid
+flowchart TD
+    subgraph Client Side
+        React[React Frontend] --> Vercel[Hosted on Vercel]
+    end
+    subgraph Backend Services
+        Express[Express REST API] --> Render[Hosted on Render]
+    end
+    subgraph Data Layer
+        MySQL[(MySQL Database)] --> Railway[Hosted on Railway]
+    end
+    subgraph External API Layer
+        Gemini[Gemini API]
+        Tavily[Tavily Search API]
+    end
+    
+    React -- HTTP / JSON Requests --> Express
+    Express -- SQL Queries --> MySQL
+    Express -- Inference --> Gemini
+    Express -- Real-Time Web Search --> Tavily
+```
 
 * **Frontend Client (Vercel)**: Deployed as a single page application (SPA) with routing fallbacks.
 * **Backend API (Render)**: Deployed as a web service running Node.js.
