@@ -1,10 +1,6 @@
 # <img src="assets/logo.png" width="40" alt="InvestIQ AI Logo" align="center" /> InvestIQ AI: Autonomous Investment Research Agent
 
 <p align="center">
-  <img src="assets/banner.png" alt="InvestIQ AI Banner" width="100%" />
-</p>
-
-<p align="center">
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-v18%2B-green.svg" alt="Node.js" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-v19.0-blue.svg" alt="React" /></a>
   <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/TailwindCSS-v4.0-38bdf8.svg" alt="TailwindCSS" /></a>
