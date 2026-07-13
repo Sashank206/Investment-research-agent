@@ -103,8 +103,8 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
     {"title": "Recent news headline 3 about ${companyName}", "summary": "Brief summary", "sentiment": "negative"}
   ],
   "recommendation": "INVEST, HOLD, or PASS",
-  "confidence": 0,
-  "investmentScore": 0,
+  "confidence": 85,
+  "investmentScore": 75,
   "reason": "Detailed reasoning paragraph specific to ${companyName} explaining the recommendation",
   "aiExplanation": {
     "stepByStepExplanation": "Step-by-step explanation of how the recommendation for ${companyName} was reached",
@@ -130,7 +130,7 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
       "Specific future challenge 4",
       "Specific future challenge 5"
     ],
-    "futureGrowthScore": 0,
+    "futureGrowthScore": 91,
     "futureGrowthRating": "★★★★☆ (Use star characters representing a rating out of 5: e.g. ★★★★★, ★★★★☆, ★★★☆☆, ★★☆☆☆, ★☆☆☆☆)",
     "futureGrowthRatingExplanation": "Detailed explanation of why this rating was given",
     "futureRecommendation": "One of: Excellent Future Potential, Strong Future Potential, Moderate Future Potential, Weak Future Potential, Very Weak Future Potential",
