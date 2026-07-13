@@ -48,12 +48,14 @@ INSTRUCTIONS:
 ${tavilyContext ? `1. Use the provided Tavily Search results as your source of truth for the company. Do NOT perform any external web search.` : `1. Use Google Search to find the LATEST information about this specific company.`}
 2. Gather: current stock price, recent financials, latest news (within the last 7 days), CEO information, and business model.
 3. Do NOT use generic or placeholder information. Every fact must be specific to "${companyName}".
-4. Return ONLY a valid JSON object matching the requested schema.
-5. The 'recommendation' field MUST strictly match the 'investmentScore' as follows:
-   - 'INVEST' (representing a strong investment case - Green) if the 'investmentScore' is 80 or above.
-   - 'HOLD' (representing a hold/neutral case - Amber) if the 'investmentScore' is between 65 and 79.
-   - 'PASS' (representing passing on the investment/avoid case - Red) if the 'investmentScore' is below 65.
-   Ensure that the generated 'recommendation' matches these score ranges exactly. Do NOT use any other values for the recommendation.
+4. Return ONLY a valid JSON object matching the requested schema. Ensure the final JSON contains no comments or trailing commas.
+5. You must critically analyze the financial health of the company to determine the 'investmentScore' and 'recommendation':
+   - Do NOT default to a score of 75 or recommendation of 'HOLD' for all companies.
+   - For highly profitable companies with solid growth, healthy margins, low/manageable debt, and strong competitive moats (e.g. Alphabet, Apple, HDFC Bank, TCS), assign an 'investmentScore' of 80 or above, and set the 'recommendation' to 'INVEST'.
+   - For loss-making, highly indebted, or struggling companies with declining/stagnant growth (e.g. Vodafone Idea), assign an 'investmentScore' of below 65, and set the 'recommendation' to 'PASS'.
+   - For stable companies with moderate growth, mixed outlooks, or exceptionally high valuations, assign an 'investmentScore' between 65 and 79, and set the 'recommendation' to 'HOLD'.
+   - The 'recommendation' field MUST strictly match the 'investmentScore' range selected. Do NOT use any other values for the recommendation.
+6. The values for 'confidence', 'investmentScore', and 'futureGrowthScore' in the schema below are set to 0 as placeholders. You must replace them with dynamically computed integers (0 to 100) reflecting your real analysis.
 
 REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, and ensure all arrays are populated):
 {
@@ -101,8 +103,8 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
     {"title": "Recent news headline 3 about ${companyName}", "summary": "Brief summary", "sentiment": "negative"}
   ],
   "recommendation": "INVEST, HOLD, or PASS",
-  "confidence": 85,
-  "investmentScore": 75,
+  "confidence": 0,
+  "investmentScore": 0,
   "reason": "Detailed reasoning paragraph specific to ${companyName} explaining the recommendation",
   "aiExplanation": {
     "stepByStepExplanation": "Step-by-step explanation of how the recommendation for ${companyName} was reached",
@@ -128,7 +130,7 @@ REQUIRED JSON SCHEMA (fill every field with real data, no placeholder values, an
       "Specific future challenge 4",
       "Specific future challenge 5"
     ],
-    "futureGrowthScore": 91,
+    "futureGrowthScore": 0,
     "futureGrowthRating": "★★★★☆ (Use star characters representing a rating out of 5: e.g. ★★★★★, ★★★★☆, ★★★☆☆, ★★☆☆☆, ★☆☆☆☆)",
     "futureGrowthRatingExplanation": "Detailed explanation of why this rating was given",
     "futureRecommendation": "One of: Excellent Future Potential, Strong Future Potential, Moderate Future Potential, Weak Future Potential, Very Weak Future Potential",
